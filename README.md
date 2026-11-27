@@ -10,6 +10,8 @@ On pushes to **main** or **master**, Actions downloads the course CSV, trains th
 
 After setting the **HF_TOKEN** repository secret and **HF_REPO_ID** repository variable (in the form **username/imdb-sentiment-nn**), rerun the workflow from **Actions → Train and publish IMDb model → Run workflow**. The publish job creates the model repository if needed and uploads the artifacts and model card through GitHub Actions. Use a write token that can access the intended Hugging Face model repository.
 
+The workflow also accepts the existing **ACTT** repository secret as a fallback. The publisher verifies that the authenticated Hugging Face account matches the configured repository owner before uploading.
+
 For local checks, use Python 3.12 and install **requirements.txt**. Run the following from the project root:
 
     python data/fetch.py
