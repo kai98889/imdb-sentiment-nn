@@ -1,0 +1,56 @@
+name: Train and publish IMDb model
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python data/fetch.py
+      - run: python train.py
+      - run: python predict.py "The performances were excellent and the story was moving."
+      - uses: actions/upload-artifact@v7
+        with:
+          name: imdb-model
+          path: |
+            model/model.pt
+            model/vectorizer.pkl
+            model/config.json
+            model/metrics.json
+          if-no-files-found: error
+  publish:
+    if: vars.HF_REPO_ID != ''
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: imdb-model
+          path: model
+      - run: python -m pip install huggingface_hub==0.36.0
+      - run: python upload_to_hf.py
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID }}
